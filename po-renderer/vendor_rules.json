@@ -22,6 +22,7 @@
     "신영트레이딩":     { "shipper": "(주)신영트레이딩", "remark": "QUO NO." },
     "오엠에이이엔지":   { "shipper": "오엠에이이엔지", "remark": "QUO NO." },
     "한빛테크":        { "shipper": "한빛테크", "remark": "견적 내역" },
+    "누비콤":          { "shipper": "누비콤", "remark": "견적 내역" },
     "이오에스":        { "shipper": "이오에스(주)", "remark": "견적 내역" },
     "디에스티반도체":   { "shipper": "디에스티반도체", "remark": "견적 내역" },
     "이에이텍":        { "shipper": "이에이텍", "remark": "QUO NO.", "payment": "익월말 현금 결제 조건",
