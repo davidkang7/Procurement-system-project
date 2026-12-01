@@ -710,3 +710,21 @@ function _tmp_markPoDone_20261201b() {
   console.log(msg);
   return msg;
 }
+
+
+// ================================================================
+// [임시] 견적서 지정 래퍼 (2026-12-01c)
+//  GAS 편집기는 인자를 넘길 수 없어서 둔다. 실행 후 제거하고 다시 push 한다.
+// ================================================================
+
+/**
+ * TQ-AP-26-006 — 견적서 미지정으로 PRC 결재·FINAL 이동까지 끝난 건.
+ *  첨부 PDF 를 QUO_TQ-AP-26-006.pdf 로 이름 바꿔 견적서로 등록한다(기안 때 지정한 것과 같은 결과).
+ *  (앞서 '견적서 없음'으로 정리했던 표시는 markQuoteUnpicked 가 다시 세운 뒤 곧바로 등록한다)
+ */
+function _tmp_registerQuote_20261201c() {
+  var msg = markQuoteUnpicked('TQ-AP-26-006', '20261201-2-1인엘씨테크놀러지 견적서_SHOE TESTER 외.pdf');
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}
