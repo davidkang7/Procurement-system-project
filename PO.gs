@@ -683,3 +683,37 @@ function _checkPoOrderFolder() {
   Logger.log('[PO] 주문서 폴더: ' + f.getName() + ' / 상위: ' + parentName + ' / id=' + PO_CONFIG.ORDER_FOLDER_ID);
   return { name: f.getName(), parent: parentName, id: PO_CONFIG.ORDER_FOLDER_ID };
 }
+
+
+// ================================================================
+// [임시] 주문서 마감 + 견적서 없음 처리 래퍼 (2026-12-01)
+//  GAS 편집기는 인자를 넘길 수 없어서 둔다. 실행 후 제거하고 다시 push 한다.
+// ================================================================
+
+/**
+ * 1) PO 370·371·373·374 주문서 마감 — 렌더·업로드 완료분(xlsx 파일 ID 기록)
+ * 2) TQ-AP-26-006 견적서 미지정 표시 정리 — 견적서 필요 없음(관리자 [견적서 아님]과 동일)
+ */
+function _tmp_markPoDone_20261201() {
+  var out = [];
+
+  // [PO번호, PRC token, 업로드된 xlsx 파일 ID]
+  var jobs = [
+    ['TO-PO-26-370', '891e090e-0bc1-4889-b32c-e0ab0d782a1b', '1xcWduJbOQvocc9OwoV7GZTBWRKURfOGG'],
+    ['TO-PO-26-371', 'e9ddc421-a618-4c04-83ad-f2778dc1b439', '1r7Lo-_0mwXA7MnYvmobufNslLuZD3m_B'],
+    ['TO-PO-26-373', '44a95ee6-9f2c-4456-8628-913f827e4a22', '1UnRidc31Bov30DCTPR3VV3C4YiXL9Ha5'],
+    ['TO-PO-26-374', 'd895c6d3-d7b9-4215-8c80-1356da158c09', '10PjlOVR6YWMWcSjKGE9o2-Eyb31wWf0d'],
+  ];
+  jobs.forEach(function (j) {
+    var res = markPoDone(j[1], j[2]);
+    out.push(j[0] + ' → ' + (res && res.ok ? 'OK' : 'FAIL') + ' / ' + (res && res.message));
+  });
+
+  var q = dismissQuoteUnpickedForClient({ token: '6367bb76-5c66-4471-ae39-1cb23d34a71d' });
+  out.push('TQ-AP-26-006 견적서 없음 → ' + (q && q.ok ? 'OK' : 'FAIL') + ' / ' + JSON.stringify(q));
+
+  var msg = out.join('\n');
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}
