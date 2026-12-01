@@ -692,7 +692,8 @@ function _checkPoOrderFolder() {
 
 /**
  * 1) PO 370·371·373·374 주문서 마감 — 렌더·업로드 완료분(xlsx 파일 ID 기록)
- * 2) TQ-AP-26-006 견적서 미지정 표시 정리 — 견적서 필요 없음(관리자 [견적서 아님]과 동일)
+ * 2) PO 372 한빛테크 생성불요 처리
+ * 3) TQ-AP-26-006 견적서 미지정 표시 정리 — 견적서 필요 없음(관리자 [견적서 아님]과 동일)
  */
 function _tmp_markPoDone_20261201() {
   var out = [];
@@ -708,6 +709,10 @@ function _tmp_markPoDone_20261201() {
     var res = markPoDone(j[1], j[2]);
     out.push(j[0] + ' → ' + (res && res.ok ? 'OK' : 'FAIL') + ' / ' + (res && res.message));
   });
+
+  // PO 372 한빛테크 Wire bonding — 사용자 지시로 생성불요
+  var s = markPoNotRequired('fcabe7d8-dc62-488c-832b-dfaed6f543e0', '사용자 지시 — 한빛테크 Wire bonding 주문서 생성불요');
+  out.push('TO-PO-26-372 생성불요 → ' + (s && s.ok ? 'OK' : 'FAIL') + ' / ' + (s && s.message));
 
   var q = dismissQuoteUnpickedForClient({ token: '6367bb76-5c66-4471-ae39-1cb23d34a71d' });
   out.push('TQ-AP-26-006 견적서 없음 → ' + (q && q.ok ? 'OK' : 'FAIL') + ' / ' + JSON.stringify(q));
