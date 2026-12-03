@@ -683,3 +683,30 @@ function _checkPoOrderFolder() {
   Logger.log('[PO] 주문서 폴더: ' + f.getName() + ' / 상위: ' + parentName + ' / id=' + PO_CONFIG.ORDER_FOLDER_ID);
   return { name: f.getName(), parent: parentName, id: PO_CONFIG.ORDER_FOLDER_ID };
 }
+
+
+// ================================================================
+// [임시] 주문서 마감 래퍼 (2026-12-04)
+//  GAS 편집기는 인자를 넘길 수 없어서 둔다. 실행 후 제거하고 다시 push 한다.
+// ================================================================
+
+/**
+ * PO-376 (한국제이엔씨) 주문서 마감 — 렌더·업로드 완료분(xlsx 파일 ID 기록)
+ */
+function _tmp_markPoDone_20261204() {
+  var out = [];
+
+  // [PO번호, PRC token, 업로드된 xlsx 파일 ID]
+  var jobs = [
+    ['TO-PO-26-376', '7367768d-52ee-432c-abb2-0ca16eaa1f9a', '1gxmaNwvoBbFAn2zpa6jG6nhMPb2BUApm'],
+  ];
+  jobs.forEach(function (j) {
+    var res = markPoDone(j[1], j[2]);
+    out.push(j[0] + ' → ' + (res && res.ok ? 'OK' : 'FAIL') + ' / ' + (res && res.message));
+  });
+
+  var msg = out.join('\n');
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}

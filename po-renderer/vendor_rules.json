@@ -25,6 +25,7 @@
     "누비콤":          { "shipper": "누비콤", "remark": "견적 내역" },
     "더파이버스":      { "shipper": "더파이버스", "remark": "QUO NO." },
     "인터텍":          { "shipper": "인터텍", "remark": "견적 내역" },
+    "한국제이엔씨":    { "shipper": "한국제이엔씨", "remark": "견적번호" },
     "frontierflaming": { "shipper": "Shanghai Frontier Flaming International Trade", "file": "Frontier", "base": "fx" },
     "이오에스":        { "shipper": "이오에스(주)", "remark": "견적 내역" },
     "디에스티반도체":   { "shipper": "디에스티반도체", "remark": "견적 내역" },
