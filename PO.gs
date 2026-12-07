@@ -683,36 +683,3 @@ function _checkPoOrderFolder() {
   Logger.log('[PO] 주문서 폴더: ' + f.getName() + ' / 상위: ' + parentName + ' / id=' + PO_CONFIG.ORDER_FOLDER_ID);
   return { name: f.getName(), parent: parentName, id: PO_CONFIG.ORDER_FOLDER_ID };
 }
-
-
-// ================================================================
-// [임시] 주문서 마감 래퍼 (2026-12-07)
-//  GAS 편집기는 인자를 넘길 수 없어서 둔다. 실행 후 제거하고 다시 push 한다.
-// ================================================================
-
-/**
- * PO 382~388 주문서 마감 — 렌더·업로드 완료분(xlsx 파일 ID 기록)
- */
-function _tmp_markPoDone_20261207() {
-  var out = [];
-
-  // [PO번호, PRC token, 업로드된 xlsx 파일 ID]
-  var jobs = [
-    ['TO-PO-26-382', '4f8d102c-27a4-4a1e-9f30-fc866d5a4c19', '1XGZLydDwzstTMjIw0D7MmTwXYmsNEvCc'],
-    ['TO-PO-26-383', '25cad1fb-bca1-420d-abf1-a059a5ccf386', '1mgjc_4RRkE9_29wIKr1uYEiUgmBc75z0'],
-    ['TO-PO-26-384', '585484d2-9d96-4618-98b5-e84940349f47', '1-JO-GYA62GGxFuNmgVDfwdiw9d5EijgU'],
-    ['TO-PO-26-385', 'fcdebb1d-fdf2-40f3-9897-cbb011e1da4d', '1QchpsCOd4o0WYNBA20JwgtVDkS7OyAVg'],
-    ['TO-PO-26-386', '3f666ce9-d738-48f7-9fe4-c8d0729a75df', '1GvlZ_BKXHWmZetkIvtwCJhMFbsHRVRzt'],
-    ['TO-PO-26-387', '5f48f1d5-2583-42d0-ab1f-a21ebd639814', '1okoAS7qYqN-vVwGqaW79jGFIVePxq_qB'],
-    ['TO-PO-26-388', '8775fc5d-d0c1-4a58-b213-1cecf5505be7', '1tabR5sEbDW-51IdgWE_MkwRj3JBf3Fyu'],
-  ];
-  jobs.forEach(function (j) {
-    var res = markPoDone(j[1], j[2]);
-    out.push(j[0] + ' → ' + (res && res.ok ? 'OK' : 'FAIL') + ' / ' + (res && res.message));
-  });
-
-  var msg = out.join('\n');
-  Logger.log(msg);
-  console.log(msg);
-  return msg;
-}
