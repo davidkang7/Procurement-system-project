@@ -2620,3 +2620,46 @@ function _cleanupInspPhotos(row) {
 
   return '사진 ' + deleted + '장 삭제';
 }
+
+
+
+// ================================================================
+// [임시] 검수보고서 PDF 마감 래퍼 — GAS 편집기는 인자를 넘길 수 없어서 둔다.
+//  실행 후 제거하고 다시 push 한다.
+// ================================================================
+
+/**
+ * 2026-12-09 PENDING_PDF 3건 마감 (모두 판정 합격).
+ *  토큰·래퍼 → PO 폴더 업로드 완료 → moveStatus를 FINAL로 마감한다.
+ */
+function _tmp_markInspPdfDone_20261209() {
+  var jobs = [
+    // [PO번호, docNo(교차검증), INSP token, 업로드된 PDF 파일 ID]
+    ['TO-PO-26-372', 'TL-AP-26-007-01', '87d02637-1750-4b55-853a-4263e3bcb955', '1ky_dC1ZYjOq_00ncbwltr-bLrUbOntGN'],
+    ['TO-PO-26-338', 'TH-AP-26-060-01', 'e60fc9b2-02bd-4d7c-ab8b-4017cfa3e199', '1k6BZDAobR4Eb-1YYWsoo_qy2fmVFvJD6'],
+    ['TO-PO-26-377', 'TH-AP-26-065-01', 'd6483a86-dfce-4fa3-a892-3f63ff815e7c', '1Loge-8c0QDuRKtdSw2FvH6WtaCz7Rc-5'],
+  ];
+  var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+  var out = jobs.map(function (j) {
+    var poNo = j[0], docNo = j[1], token = j[2], fileId = j[3];
+    var info = _readInspRowByToken(ss, token);
+    if (!info) return poNo + ' → SKIP / 검수보고서 행 없음 (token 확인)';
+    var r = info.row;
+    if (String(r[INSP_COL.DOC_NO] || '') !== docNo) {
+      return poNo + ' → SKIP / docNo 불일치: 시트=' + r[INSP_COL.DOC_NO] + ' 기대=' + docNo;
+    }
+    if (String(r[INSP_COL.PO_NO] || '') !== poNo) {
+      return poNo + ' → SKIP / poNo 불일치: 시트=' + r[INSP_COL.PO_NO];
+    }
+    if (String(r[INSP_COL.MOVE_STATUS] || '') === 'FINAL') {
+      return poNo + ' → SKIP / 이미 FINAL 마감됨';
+    }
+    var res = markInspPdfDone(token, fileId);
+    return poNo + ' → ' + (res.ok ? 'OK' : 'FAIL') + ' / ' + res.message;
+  });
+
+  var msg = out.join('\n');
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}
