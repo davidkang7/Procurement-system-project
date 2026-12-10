@@ -683,3 +683,41 @@ function _checkPoOrderFolder() {
   Logger.log('[PO] 주문서 폴더: ' + f.getName() + ' / 상위: ' + parentName + ' / id=' + PO_CONFIG.ORDER_FOLDER_ID);
   return { name: f.getName(), parent: parentName, id: PO_CONFIG.ORDER_FOLDER_ID };
 }
+
+
+// ================================================================
+// [임시] 주문서 마감 래퍼 (2026-12-10)
+//  GAS 편집기는 인자를 넘길 수 없어서 둔다. 실행 후 제거하고 다시 push 한다.
+// ================================================================
+
+/**
+ * PO-390 (Hi-Tronics) 주문서 마감 — 렌더·업로드 완료분(xlsx 파일 ID 기록)
+ */
+function _tmp_markPoDone_20261210() {
+  var out = [];
+
+  // [PO번호, PRC token, 업로드된 xlsx 파일 ID]
+  var jobs = [
+    ['TO-PO-26-390', '79205195-68f5-4984-9867-0899c90a06a4', '1R5EQ4eSjiQp5SiMA8TAG5uiT-JGglMLc'],
+  ];
+  jobs.forEach(function (j) {
+    var res = markPoDone(j[1], j[2]);
+    out.push(j[0] + ' → ' + (res && res.ok ? 'OK' : 'FAIL') + ' / ' + (res && res.message));
+  });
+
+  var msg = out.join('\n');
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}
+
+/**
+ * PO-391 (한빛테크 Wire bonding) 생성불요 처리 — 345·372와 같은 관례(사용자 지시)
+ */
+function _tmp_markPoNotRequired_20261210() {
+  var s = markPoNotRequired('bc28bf85-6942-470c-abf5-76e4b5da8bab', '사용자 지시 — 한빛테크 Wire bonding 주문서 생성불요');
+  var msg = 'TO-PO-26-391 생성불요 → ' + (s && s.ok ? 'OK' : 'FAIL') + ' / ' + (s && s.message);
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}
