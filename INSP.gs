@@ -2620,3 +2620,48 @@ function _cleanupInspPhotos(row) {
 
   return '사진 ' + deleted + '장 삭제';
 }
+
+
+// ================================================================
+// [임시] 검수보고서 PDF 마감 래퍼 — GAS 편집기는 인자를 넘길 수 없어서 둔다.
+//  실행 후 제거하고 다시 push 한다.
+// ================================================================
+
+/**
+ * 2026-12-11 PENDING_PDF 6건 마감 (모두 판정 합격).
+ *  로컬 렌더러로 렌더 → PO 폴더 업로드 완료 → moveStatus를 FINAL로 마감한다.
+ */
+function _tmp_markInspPdfDone_20261211() {
+  var jobs = [
+    // [PO번호, docNo(교차검증), INSP token, 업로드된 PDF 파일 ID]
+    ['TO-PO-26-319', 'TO-AP-26-034-02', 'c830895e-8435-4eec-91be-d6139a83369c', '1vNlfYqHKmX829PkYflqhypcwxfF1Rcpz'],
+    ['TO-PO-26-300', 'TO-AP-26-028-03', 'e77782a7-db37-4929-b1bc-f1dc67e857a0', '1z_YDrruV90nnFN0hU6S830yAo_KuhNWY'],
+    ['TO-PO-26-250', 'TO-AP-26-012-03', '4dd441eb-d3bb-45cd-9e70-b91f27ea436e', '129GNE2Xjf97SUIDzaf1pcRDhPQld_L5F'],
+    ['TO-PO-26-341', 'TO-AP-26-046-01', '8adf5af8-9e99-4e86-b93f-c6f9ed983487', '12GYAfNCgsutf8TkioJMHtOuvk1yTmEqK'],
+    ['TO-PO-26-310', 'TO-AP-26-032-03', 'e10b897d-1d42-4ef5-8cb9-8f568ccdc016', '1nphp6zq4EYyT__JYLMGDH9m6EzbLbOiV'],
+    ['TO-PO-26-341', 'TO-AP-26-046-02', 'a31ec94f-ec90-4248-b9b6-419041ded65a', '1cs1LS3-poGALnDWAl3jqFhqklK1NFJRl'],
+  ];
+  var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
+  var out = jobs.map(function (j) {
+    var poNo = j[0], docNo = j[1], token = j[2], fileId = j[3];
+    var info = _readInspRowByToken(ss, token);
+    if (!info) return docNo + ' → SKIP / 검수보고서 행 없음 (token 확인)';
+    var r = info.row;
+    if (String(r[INSP_COL.DOC_NO] || '') !== docNo) {
+      return docNo + ' → SKIP / docNo 불일치: 시트=' + r[INSP_COL.DOC_NO];
+    }
+    if (String(r[INSP_COL.PO_NO] || '') !== poNo) {
+      return docNo + ' → SKIP / poNo 불일치: 시트=' + r[INSP_COL.PO_NO] + ' 기대=' + poNo;
+    }
+    if (String(r[INSP_COL.MOVE_STATUS] || '') === 'FINAL') {
+      return docNo + ' → SKIP / 이미 FINAL 마감됨';
+    }
+    var res = markInspPdfDone(token, fileId);
+    return docNo + ' → ' + (res.ok ? 'OK' : 'FAIL') + ' / ' + res.message;
+  });
+
+  var msg = out.join('\n');
+  Logger.log(msg);
+  console.log(msg);
+  return msg;
+}
