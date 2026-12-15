@@ -200,7 +200,12 @@ table.items tr.foot td{background:#f0f0f0;font-weight:700;font-size:11px;padding
 
   function renderDoc(d){
     // 서버가 판정한 myApproverIdx로 IDX 갱신 (b안: URL idx 의존 제거)
-    if(typeof d.myApproverIdx === 'number' && d.myApproverIdx >= 0) IDX = d.myApproverIdx;
+    //  ⚠ -1(이 문서의 결재선에 없는 사람)도 그대로 받는다 (2026-12-15).
+    //    예전에는 0 이상일 때만 받아서, -1 이면 URL 의 idx 가 남았다. 그러면 결재요청 메일의 링크(idx 포함)를
+    //    결재자가 아닌 사람(전달받은 사람·참조로 받은 관리자)이 열었을 때 그 단계 결재자의 승인·반려 버튼이 보였다.
+    //    (눌러도 서버 _decisionCore_ 가 거부하지만, 버튼은 실제 결재자에게만 보여야 한다)
+    //    URL 의 idx 는 서버로 보내는 힌트일 뿐이고, 화면은 서버 판정만 따른다 — 검수보고서 뷰어(MY_IDX)와 같은 방식.
+    if(typeof d.myApproverIdx === 'number') IDX = d.myApproverIdx;
 
     var items = d.items || [];
     var _cur = (items[0] && items[0].currency) ? String(items[0].currency) : 'KRW';

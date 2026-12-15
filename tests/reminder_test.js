@@ -310,9 +310,10 @@ console.log('\n[L] 링크 — 메일에서 결재 화면으로');
   // 품의 뷰어(Procurement_Viewer.html)의 버튼 표시 판정을 그대로 옮긴 것 — 원본이 바뀌면 아래 대조가 실패한다
   check('뷰어의 버튼 판정 코드가 이 테스트가 옮긴 내용과 같음', () =>
     viewerSrc.indexOf("var IDX      = parseInt('<?= approverIndex ?>'); if(isNaN(IDX)) IDX = -1;") > 0 &&
-    viewerSrc.indexOf("if(typeof d.myApproverIdx === 'number' && d.myApproverIdx >= 0) IDX = d.myApproverIdx;") > 0 &&
+    viewerSrc.indexOf("if(typeof d.myApproverIdx === 'number') IDX = d.myApproverIdx;") > 0 &&
     viewerSrc.indexOf("if(!TOKEN || !me){") > 0 && viewerSrc.indexOf("if(me.status !== '대기'){") > 0);
-  function reqViewerShowsButtons(url, who) {
+  // legacyViewer: 2026-12-15 수정 전 뷰어(서버가 -1 을 줘도 URL idx 를 유지) — 아직 배포 전인 운영 버전의 동작
+  function reqViewerShowsButtons(url, who, legacyViewer) {
     const p = q(url);
     if (p.action !== 'view') return '품의 뷰어 링크가 아님: ' + url;
     // doGet: idx 파라미터가 숫자일 때만 approverIndex, 없으면 '' → 화면의 IDX 는 -1
@@ -323,7 +324,7 @@ console.log('\n[L] 링크 — 메일에서 결재 화면으로');
     env.as(ADMIN);
     if (!res.ok) throw new Error(res.message);
     const d = res.data;
-    if (typeof d.myApproverIdx === 'number' && d.myApproverIdx >= 0) IDX = d.myApproverIdx;
+    if (legacyViewer ? (typeof d.myApproverIdx === 'number' && d.myApproverIdx >= 0) : (typeof d.myApproverIdx === 'number')) IDX = d.myApproverIdx;
     const me = d.approvers[IDX];
     if (d.status === '폐기' || d.status === '최종승인' || d.status === '반려') return false;
     if (!p.token || !me) return false;
@@ -339,8 +340,30 @@ console.log('\n[L] 링크 — 메일에서 결재 화면으로');
     eq([eReq, ePrc, eSelf, eKim].map(u => reqViewerShowsButtons(u, ADMIN)), [false, false, false, false]));
   check('결재선에 있지만 차례가 아닌 사람(김기안 = 0단계 승인 완료): 버튼 안 보임', () => eq(reqViewerShowsButtons(eReq, KIM), false));
   check('결재선의 다음 단계 사람(최결재, 본인 결재 대기 중인 문서): 버튼 안 보임', () => eq(reqViewerShowsButtons(eSelf, CHOI), false));
-  check('[원인 재현] idx 를 붙이면 결재자가 아닌 관리자에게도 버튼이 보인다 — 그래서 붙이지 않는다', () =>
-    eq(reqViewerShowsButtons(eReq + '&idx=1', ADMIN), true));
+  check('[원인 재현] 수정 전 뷰어: idx 가 붙은 링크를 결재자가 아닌 관리자가 열면 버튼이 보였다', () =>
+    eq(reqViewerShowsButtons(eReq + '&idx=1', ADMIN, true), true));
+  check('수정 전 뷰어(현재 운영 버전)에서도 리마인더 링크(idx 없음)는 결재자에게만 버튼', () =>
+    eq([reqViewerShowsButtons(eReq, LEE, true), reqViewerShowsButtons(eReq, ADMIN, true), reqViewerShowsButtons(eSelf, LEE, true), reqViewerShowsButtons(eSelf, ADMIN, true)], [true, false, true, false]));
+  check('[근본 수정] 새 뷰어: idx 가 붙은 기존 결재요청 메일 링크도 결재자가 아니면 버튼 안 보임, 결재자는 그대로 보임', () =>
+    eq([reqViewerShowsButtons(eReq + '&idx=1', ADMIN), reqViewerShowsButtons(eReq + '&idx=1', CHOI), reqViewerShowsButtons(eReq + '&idx=1', LEE),
+        reqViewerShowsButtons(eSelf + '&idx=0', ADMIN), reqViewerShowsButtons(eSelf + '&idx=0', LEE)], [false, false, true, false, true]));
+  check('[근본 수정] 새 뷰어: idx 가 어긋난 링크(0단계 번호)를 실제 결재자(1단계)가 열어도 버튼 보임', () =>
+    eq(reqViewerShowsButtons(eReq + '&idx=0', LEE), true));
+  // 화면 테스트(tests/html_viewer_idx_test.py)용 픽스처 — 실제 서버 함수가 만든 응답
+  if (process.env.DUMP_FIXTURES) {
+    const view = (token, who, hint) => { env.as(who); const r = sb.getRequisitionForViewer(token, hint); env.as(ADMIN); return r; };
+    fs.writeFileSync(process.env.DUMP_FIXTURES, JSON.stringify({
+      approver:      view('tok-req', LEE, 1),      // 실제 결재자 (1단계 대기)
+      approverNoIdx: view('tok-req', LEE, ''),
+      approverWrong: view('tok-req', LEE, 0),      // idx 가 어긋난 링크
+      outsider:      view('tok-req', ADMIN, 1),    // 결재선에 없는 사람 + idx 붙은 링크
+      outsiderNoIdx: view('tok-req', ADMIN, ''),
+      prevStage:     view('tok-req', KIM, 1),      // 앞 단계 승인 완료자
+      selfDrafter:   view('tok-self', LEE, 0),     // 본인 결재(0단계 대기)
+      selfNext:      view('tok-self', CHOI, 0),    // 그 문서의 다음 단계 결재자(아직 차례 아님)
+      selfOutsider:  view('tok-self', ADMIN, 0),
+    }, null, 1));
+  }
   function inspViewerShowsButtons(url, who) {
     const p = q(url);
     env.as(who);
