@@ -86,7 +86,7 @@ class Page:
         self.page.on('dialog', lambda d: (self.dialogs.append(d.type + ':' + d.message), d.dismiss()))
         self.page.on('pageerror', lambda e: self.errors.append(str(e)))
         # doGet 과 같은 규칙: idx 가 없으면 approverIndex 는 빈 문자열
-        tvars = {'token': 'tok-req', 'decision': '', 'approverIndex': '' if idx is None else str(idx), 'webappUrl': WEBAPP}
+        tvars = {'token': 'tok-any', 'decision': '', 'approverIndex': '' if idx is None else str(idx), 'webappUrl': WEBAPP}
         html = re.sub(r'<\?!?=\s*(\w+)\s*\?>', lambda m: str(tvars.get(m.group(1), '')), source(rev))
         html = html.replace('<head>', '<head>' + (STUB % json.dumps({'getRequisitionForViewer': {'mode': 'ok', 'value': resp}}, ensure_ascii=False)), 1)
 
@@ -129,6 +129,8 @@ CASES = [
     ('결재선에 없는 사람 · 홈/리마인더 링크(idx 없음)',     'outsiderNoIdx', None, False, False),
     ('앞 단계 승인 완료자 · idx=1',                        'prevStage',     1,    False, False),
     ('다음 단계 결재자(아직 차례 아님) · idx=0',            'selfNext',      0,    False, False),
+    ('구매품의(PRC) · 실제 결재자 · idx=1',                 'prcApprover',   1,    True,  True),
+    ('구매품의(PRC) · 결재선에 없는 사람 · idx=1',          'prcOutsider',   1,    True,  False),
 ]
 
 with sync_playwright() as pw:

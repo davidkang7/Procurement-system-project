@@ -362,6 +362,8 @@ console.log('\n[L] 링크 — 메일에서 결재 화면으로');
       selfDrafter:   view('tok-self', LEE, 0),     // 본인 결재(0단계 대기)
       selfNext:      view('tok-self', CHOI, 0),    // 그 문서의 다음 단계 결재자(아직 차례 아님)
       selfOutsider:  view('tok-self', ADMIN, 0),
+      prcApprover:   view('tok-prc', LEE, 1),      // 구매품의(PRC) — 실제 결재자
+      prcOutsider:   view('tok-prc', ADMIN, 1),    // 구매품의(PRC) — 결재선에 없는 사람
     }, null, 1));
   }
   function inspViewerShowsButtons(url, who) {
