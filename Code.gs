@@ -656,6 +656,9 @@ var AUDIT_EVENT = {
 
   // 지연 기록 버퍼 항목이 깨져 원래 행으로 되살릴 수 없을 때 — 원문을 남겨 유실을 막는다
   AUDIT_BUF_CORRUPT:   'AUDIT_BUF_CORRUPT',
+
+  // 미결재 리마인더 (REMINDER.gs) — 발송한 날 요약 1행
+  REMINDER_SENT:       'REMINDER_SENT',
 };
 
 /**
