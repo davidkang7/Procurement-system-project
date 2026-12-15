@@ -14,8 +14,8 @@
 //   3) 속성 키는 MAIL_BUF_ / AUDIT_BUF_ 로 시작하면 안 된다(기존 버퍼 처리가 오염 항목으로 보고 지운다).
 //   4) 같은 메일이 두 번 나가면 안 된다 → 날짜 표식과 회차를 먼저 기록하고 그 다음에 보낸다.
 //      발송이 실패해도 다시 보내지 않고 관리자에게 알린다.
-//   5) 메일에 [승인]/[반려] 직접 링크를 넣지 않는다. 문서 링크는 기존 결재요청 메일의 '확인' 링크와
-//      글자 하나까지 같은 형식이다(뷰어가 본인 단계를 판정해 승인·반려 버튼을 보여 준다).
+//   5) 메일에 [승인]/[반려] 직접 링크를 넣지 않는다. 문서 링크는 홈 화면이 문서를 여는 주소와 같은 형식이고
+//      idx 를 붙이지 않는다 → 뷰어가 서버 판정으로 실제 결재자에게만 승인·반려 버튼을 보여 준다(_remindDocUrl_).
 //   6) 이 파일 최상위에는 리터럴 상수만 둔다(파일 로드 순서에 기대지 않는다).
 // ================================================================
 
@@ -375,19 +375,21 @@ function _remindPlan_(items, state, today, holidays, force, budget) {
 // ── 메일 조립 ──────────────────────────────────────────────────────────────
 
 /**
- * 문서 링크 — 기존 결재요청 메일의 '확인' 링크와 같은 형식이어야 한다.
- *  REQ·PRC: sendApprovalEmailWithRetry 의 viewUrl / INSP: _sendInspApprovalEmail 의 viewUrl.
- *  뷰어가 서버에서 본인 단계를 다시 판정해 승인·반려 버튼을 보여 준다(idx 는 힌트일 뿐이다).
- *  ⚠ 형식을 바꾸면 tests/reminder_test.js 의 링크 대조가 실패한다 — 그 테스트가 기존 메일과 글자 단위로 비교한다.
+ * 문서 링크 — 홈 화면이 결재 대기 목록에서 문서를 열 때 쓰는 주소와 같은 형식이다(idx 없음).
+ *  REQ·PRC: Procurement_Home.html 의 '?action=view&token=…&docNo=…' / INSP: '?action=insp_view&token=…'
+ *
+ *  ⚠ idx 를 붙이지 말 것 (2026-12-15).
+ *    품의 뷰어(Procurement_Viewer.html)는 URL 의 idx 를 초기값으로 쓰고, 서버가 '이 사람은 결재자가 아님'(-1)이라고
+ *    답해도 그 값을 지우지 않는다. 그래서 idx 가 붙은 링크를 결재자가 아닌 사람(참조로 받은 관리자, 전달받은 사람)이
+ *    열면 승인·반려 버튼이 보인다(눌러도 서버가 거부하지만 보여서는 안 된다).
+ *    idx 가 없으면 뷰어는 서버 판정만 쓴다 → 실제 결재자에게만 버튼이 보인다. 결재자 본인은 서버가 대기 단계를 찾아 준다.
  */
 function _remindDocUrl_(it) {
   if (it.docType === 'INSP') {
-    return CONFIG.WEBAPP_URL + '?action=insp_view&token=' + encodeURIComponent(it.token) +
-           '&idx=' + encodeURIComponent(it.idx);
+    return CONFIG.WEBAPP_URL + '?action=insp_view&token=' + encodeURIComponent(it.token);
   }
-  return CONFIG.WEBAPP_URL + '?token=' + encodeURIComponent(it.token) +
-         '&docNo=' + encodeURIComponent(it.docNo || '') +
-         '&action=view&idx=' + encodeURIComponent(it.idx);
+  return CONFIG.WEBAPP_URL + '?action=view&token=' + encodeURIComponent(it.token) +
+         '&docNo=' + encodeURIComponent(it.docNo || '');
 }
 
 /** 홈 결재 대기함 링크 — Procurement_Home 의 ?menu= 딥링크(ALLOWED_INITIAL_MENUS) */
@@ -433,9 +435,9 @@ function _remindBuildMail_(send, opt) {
   h += '<div style="padding:26px 32px 8px;">'
     + '<p style="font-size:15px;color:#111111;margin:0 0 8px;"><b>' + escapeHtml(who) + '</b> 님,</p>'
     + '<p style="font-size:14px;color:#444444;margin:0 0 20px;line-height:1.7;">결재를 기다리는 문서가 <b>' + send.due.length + '건</b> 있습니다.<br>'
-    + '아래에서 종류별로 확인하신 후 <b>[문서 열고 결재하기]</b>를 눌러 승인 또는 반려해 주세요.</p>';
+    + '아래에서 종류별로 확인하신 후 <b>[결재하기]</b>를 눌러 승인 또는 반려해 주세요.</p>';
   t.push(who + ' 님,', '', '결재를 기다리는 문서가 ' + send.due.length + '건 있습니다.',
-         '아래 링크로 문서를 열면 승인·반려 버튼이 있습니다.', '');
+         '아래 [결재하기] 링크로 문서를 열면 승인·반려 버튼이 있습니다.', '');
 
   REMIND_KINDS.forEach(function(K) {
     var list = send.due.filter(function(o) { return o.kind === K.key; });
@@ -466,11 +468,11 @@ function _remindBuildMail_(send, opt) {
         + ' &nbsp;·&nbsp; 안내 ' + o.round + '회차</div>'
         + '</td>'
         + '<td style="vertical-align:middle;text-align:right;white-space:nowrap;padding-left:10px;">'
-        + '<a href="' + url + '" style="display:inline-block;background:' + K.color + ';color:#ffffff;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:5px;text-decoration:none;">문서 열고 결재하기</a>'
+        + '<a href="' + url + '" style="display:inline-block;background:' + K.color + ';color:#ffffff;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:5px;text-decoration:none;">결재하기</a>'
         + '</td></tr></table></td></tr>';
       t.push('  · ' + (isSelf ? '[' + typeName + '] ' : '') + (o.docNo || '-') + ' — ' + (o.subject || '-'),
              '    기안자 ' + (o.drafter || '-') + ' / 대기 ' + o.waited + '영업일 / 안내 ' + o.round + '회차',
-             '    ▶ 문서 열고 결재하기: ' + url);
+             '    ▶ 결재하기: ' + url);
     });
 
     h += '<tr><td style="padding:10px 0 0;text-align:right;">';

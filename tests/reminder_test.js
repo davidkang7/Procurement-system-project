@@ -279,75 +279,90 @@ console.log('\n[L] 링크 — 메일에서 결재 화면으로');
 (function linkChecks() {
   const sb = env.sb;
   const allMails = env.state.mails.slice();
-  // 기존 결재요청 메일을 실제 함수로 만들어 '확인' 링크를 뽑는다
-  function origReqViewUrl(docNo, token, idx) {
-    env.state.mails = [];
-    sb.sendApprovalEmailWithRetry({ name: 'n', label: 'l', email: 'x@inlct.com' },
-      { docNo, subject: 's', drafter: 'd', issueDate: '2026-12-01', items: [], totalAmt: 0, extra: { purpose: '', rows: [] } }, token, 2, idx);
-    const m = /href="([^"]+)"[^>]*>구매품의서 확인/.exec(env.state.mails[0].html);
-    return m && m[1];
-  }
-  function origInspViewUrl(docNo, token, idx) {
-    env.state.mails = [];
-    sb._sendInspApprovalEmail({ name: 'n', label: 'l', email: 'x@inlct.com' },
-      { docNo, subject: 's', vendorName: 'v', drafter: 'd', receivedDate: '2026-12-01', receivedNote: '', verdict: '합격', poNo: 'p', reqNo: 'r' }, token, 2, idx);
-    const all = hrefs(env.state.mails[0].html).filter(u => u.indexOf('action=insp_view') >= 0);
-    return all[0];
-  }
-  let oReq, oPrc, oSelf, oInsp, oKim;
-  check('기존 결재요청 메일에서 확인 링크 추출 가능(대조 기준 확보)', () => {
-    oReq  = origReqViewUrl('TH-AP-26-101', 'tok-req', 1);
-    oPrc  = origReqViewUrl('TO-PO-26-401', 'tok-prc', 1);
-    oSelf = origReqViewUrl('TH-AP-26-104', 'tok-self', 0);
-    oKim  = origReqViewUrl('TO-PO-26-402', 'tok-kim', 0);
-    oInsp = origInspViewUrl('TH-AP-26-088-01', 'tok-insp', 1);
-    return [oReq, oPrc, oSelf, oKim, oInsp].every(Boolean) || [oReq, oPrc, oSelf, oKim, oInsp];
-  });
-  env.state.mails = allMails;
-  const leeLinks = hrefs(lee1.html);
-  check('품의: 리마인더 문서 링크 = 기존 메일 확인 링크 (글자 단위)', () => leeLinks.indexOf(oReq) >= 0 || { 기대: oReq, 실제: leeLinks });
-  check('구매품의: 동일', () => leeLinks.indexOf(oPrc) >= 0 || { 기대: oPrc, 실제: leeLinks });
-  check('본인 결재(0단계): 동일', () => leeLinks.indexOf(oSelf) >= 0 || { 기대: oSelf, 실제: leeLinks });
-  check('검수보고서: 동일', () => leeLinks.indexOf(oInsp) >= 0 || { 기대: oInsp, 실제: leeLinks });
-  check('구매품의 본인 결재(김기안): 동일', () => hrefs(env.to(KIM)[0].html).indexOf(oKim) >= 0 || hrefs(env.to(KIM)[0].html));
-  check('텍스트 본문에도 같은 링크', () => [oReq, oPrc, oSelf, oInsp].every(u => lee1.plain.indexOf(u) >= 0) || '텍스트 본문에 링크 없음');
-  check('승인/반려 직접 링크(action=approve) 없음 — 모든 메일', () => allMails.every(m => (m.html + m.plain).indexOf('action=approve') < 0) || 'action=approve 있음');
-
-  // 링크의 token·idx 를 실제 뷰어 함수에 넣는다 — 결재자 본인 계정으로
+  const WEB = sb.CONFIG.WEBAPP_URL;
   const q = u => Object.fromEntries(new URL(u).searchParams);
-  function viewerOpensMyPendingStage(url, who) {
+  const homeSrc = readWT('Procurement_Home.html'), viewerSrc = readWT('Procurement_Viewer.html');
+
+  // 기대 링크 = 홈 화면이 결재 대기 목록에서 문서를 열 때 쓰는 주소(idx 없음)
+  const eReq  = WEB + '?action=view&token=tok-req&docNo=TH-AP-26-101';
+  const ePrc  = WEB + '?action=view&token=tok-prc&docNo=TO-PO-26-401';
+  const eSelf = WEB + '?action=view&token=tok-self&docNo=TH-AP-26-104';
+  const eKim  = WEB + '?action=view&token=tok-kim&docNo=TO-PO-26-402';
+  const eInsp = WEB + '?action=insp_view&token=tok-insp';
+  check('홈 화면이 같은 형식으로 문서를 여는지(대조 기준이 실제 코드에 있음)', () =>
+    homeSrc.indexOf("WEBAPP_URL + '?action=view&token=' + encodeURIComponent(token) + '&docNo=' + encodeURIComponent(docNo)") > 0 &&
+    homeSrc.indexOf("WEBAPP_URL + '?action=insp_view&token=' + encodeURIComponent(token)") > 0);
+  const leeLinks = hrefs(lee1.html);
+  check('품의: 리마인더 문서 링크 = 홈이 여는 주소 (글자 단위)', () => leeLinks.indexOf(eReq) >= 0 || { 기대: eReq, 실제: leeLinks });
+  check('구매품의: 동일', () => leeLinks.indexOf(ePrc) >= 0 || { 기대: ePrc, 실제: leeLinks });
+  check('본인 결재(0단계): 동일', () => leeLinks.indexOf(eSelf) >= 0 || { 기대: eSelf, 실제: leeLinks });
+  check('검수보고서: 동일', () => leeLinks.indexOf(eInsp) >= 0 || { 기대: eInsp, 실제: leeLinks });
+  check('구매품의 본인 결재(김기안): 동일', () => hrefs(env.to(KIM)[0].html).indexOf(eKim) >= 0 || hrefs(env.to(KIM)[0].html));
+  check('텍스트 본문에도 같은 링크', () => [eReq, ePrc, eSelf, eInsp].every(u => lee1.plain.indexOf(u) >= 0) || '텍스트 본문에 링크 없음');
+  check('버튼 이름은 "결재하기"', () => />결재하기<\/a>/.test(lee1.html) && lee1.html.indexOf('문서 열고 결재하기') < 0 && lee1.plain.indexOf('▶ 결재하기: ') > 0);
+  check('승인/반려 직접 링크(action=approve) 없음 — 모든 메일', () => allMails.every(m => (m.html + m.plain).indexOf('action=approve') < 0) || 'action=approve 있음');
+  check('문서 링크에 idx 가 없음 — 모든 메일 (결재자가 아닌 사람에게 버튼이 보이는 원인)', () => {
+    const bad = [];
+    allMails.forEach(m => hrefs(m.html).forEach(u => { if (q(u).idx !== undefined) bad.push(u); }));
+    return (bad.length === 0 && allMails.every(m => !/[?&]idx=/.test(m.plain))) || bad;
+  });
+
+  // 품의 뷰어(Procurement_Viewer.html)의 버튼 표시 판정을 그대로 옮긴 것 — 원본이 바뀌면 아래 대조가 실패한다
+  check('뷰어의 버튼 판정 코드가 이 테스트가 옮긴 내용과 같음', () =>
+    viewerSrc.indexOf("var IDX      = parseInt('<?= approverIndex ?>'); if(isNaN(IDX)) IDX = -1;") > 0 &&
+    viewerSrc.indexOf("if(typeof d.myApproverIdx === 'number' && d.myApproverIdx >= 0) IDX = d.myApproverIdx;") > 0 &&
+    viewerSrc.indexOf("if(!TOKEN || !me){") > 0 && viewerSrc.indexOf("if(me.status !== '대기'){") > 0);
+  function reqViewerShowsButtons(url, who) {
     const p = q(url);
     if (p.action !== 'view') return '품의 뷰어 링크가 아님: ' + url;
+    // doGet: idx 파라미터가 숫자일 때만 approverIndex, 없으면 '' → 화면의 IDX 는 -1
+    const hint = (p.idx !== undefined && p.idx !== '' && !isNaN(p.idx)) ? parseInt(p.idx) : '';
+    let IDX = parseInt(hint); if (isNaN(IDX)) IDX = -1;
     env.as(who);
-    const res = sb.getRequisitionForViewer(p.token, p.idx);
+    const res = sb.getRequisitionForViewer(p.token, hint);
     env.as(ADMIN);
-    if (!res.ok) return res.message;
+    if (!res.ok) throw new Error(res.message);
     const d = res.data;
-    const mine = d.approvers[d.myApproverIdx];
-    // Procurement_Viewer.html 이 승인·반려 버튼을 보여 주는 조건: 본인 단계 = 대기 && 문서 상태가 결재 가능
-    return (d.myApproverIdx === Number(p.idx) && mine && mine.status === '대기' && sb._canDecideStatus_(d.status)) ||
-           { myApproverIdx: d.myApproverIdx, idx: p.idx, status: d.status };
+    if (typeof d.myApproverIdx === 'number' && d.myApproverIdx >= 0) IDX = d.myApproverIdx;
+    const me = d.approvers[IDX];
+    if (d.status === '폐기' || d.status === '최종승인' || d.status === '반려') return false;
+    if (!p.token || !me) return false;
+    if (me.status !== '대기') return false;
+    if (!(d.status === '검토중' || d.status.indexOf('결재중') === 0 || d.status === '재상신')) return false;
+    for (let i = 0; i < IDX; i++) if (d.approvers[i] && d.approvers[i].status !== '승인') return false;
+    return true;
   }
-  check('품의 링크 → 뷰어가 이결재의 대기 단계로 열림(승인·반려 가능)', () => viewerOpensMyPendingStage(oReq, LEE));
-  check('구매품의 링크 → 동일', () => viewerOpensMyPendingStage(oPrc, LEE));
-  check('본인 결재 링크 → 0단계 대기로 열림', () => viewerOpensMyPendingStage(oSelf, LEE));
-  check('김기안(시트 이메일 대소문자 섞임) 링크 → 0단계 대기로 열림', () => viewerOpensMyPendingStage(oKim, KIM));
-  check('검수보고서 링크 → 검수 뷰어가 이결재의 현재 단계로 열림', () => {
-    const p = q(oInsp);
-    env.as(LEE);
-    const d = sb.getInspViewerDataForClient(p.token, p.idx);
+  check('실제 결재자(이결재): 품의·구매품의·본인 결재 링크 → 승인·반려 버튼 보임', () =>
+    eq([eReq, ePrc, eSelf].map(u => reqViewerShowsButtons(u, LEE)), [true, true, true]));
+  check('실제 결재자(김기안, 시트 이메일 대소문자 섞임): 본인 결재 링크 → 버튼 보임', () => eq(reqViewerShowsButtons(eKim, KIM), true));
+  check('결재자가 아닌 관리자: 같은 링크 → 버튼 안 보임', () =>
+    eq([eReq, ePrc, eSelf, eKim].map(u => reqViewerShowsButtons(u, ADMIN)), [false, false, false, false]));
+  check('결재선에 있지만 차례가 아닌 사람(김기안 = 0단계 승인 완료): 버튼 안 보임', () => eq(reqViewerShowsButtons(eReq, KIM), false));
+  check('결재선의 다음 단계 사람(최결재, 본인 결재 대기 중인 문서): 버튼 안 보임', () => eq(reqViewerShowsButtons(eSelf, CHOI), false));
+  check('[원인 재현] idx 를 붙이면 결재자가 아닌 관리자에게도 버튼이 보인다 — 그래서 붙이지 않는다', () =>
+    eq(reqViewerShowsButtons(eReq + '&idx=1', ADMIN), true));
+  function inspViewerShowsButtons(url, who) {
+    const p = q(url);
+    env.as(who);
+    const d = sb.getInspViewerDataForClient(p.token, p.idx === undefined ? null : p.idx);
     env.as(ADMIN);
-    if (!d.ok) return d.message;
-    // Procurement_INSP_Viewer.html: MY_IDX>=0 && MY_IDX===cur 이면 승인·반려 버튼
-    const my = (d.myIdx !== undefined) ? d.myIdx : d.myApproverIdx, cur = (d.curIdx !== undefined) ? d.curIdx : d.apprIdx;
-    return (my === 1 && cur === 1) || { keys: Object.keys(d), my, cur };
-  });
-  check('idx 가 어긋난 옛 링크도 본인 대기 단계로 보정됨(뷰어 서버 판정)', () => {
-    env.as(LEE);
-    const res = sb.getRequisitionForViewer('tok-req', 0);   // 0단계는 김기안
+    if (!d.ok) throw new Error(d.message);
+    // Procurement_INSP_Viewer.html: MY_IDX = res.myApproverIdx(숫자 아니면 -1), 버튼 조건 MY_IDX>=0 && MY_IDX===cur
+    const my = (typeof d.myApproverIdx === 'number') ? d.myApproverIdx : -1;
+    const cur = (d.curIdx !== undefined) ? d.curIdx : d.apprIdx;
+    if (d.status === '최종승인(INSP)' || d.status === '반려') return false;
+    return my >= 0 && my === cur;
+  }
+  check('검수보고서 링크: 실제 결재자(이결재)는 버튼 보임 / 관리자·앞 단계 승인자(김기안)는 안 보임', () =>
+    eq([inspViewerShowsButtons(eInsp, LEE), inspViewerShowsButtons(eInsp, ADMIN), inspViewerShowsButtons(eInsp, KIM)], [true, false, false]));
+  check('서버 방어: 결재자가 아닌 관리자가 승인 요청을 보내도 거부되고 시트는 그대로', () => {
+    const snap0 = snap(env);
     env.as(ADMIN);
-    return (res.ok && res.data.myApproverIdx === 1) || res.message;
+    const r1 = sb.processDecisionFromClient({ token: 'tok-req', decision: 'approve', comment: '' });
+    const r2 = sb.processInspDecisionFromClient({ token: 'tok-insp', decision: 'approve', comment: '' });
+    return (r1.ok === false && r2.ok === false && snap(env) === snap0) || [r1, r2];
   });
+  env.state.locks = 0;   // 위 결재 시도가 잡은 락은 리마인더와 무관
 
   // 대기함 링크: Procurement_Home.html 의 딥링크 허용 목록과 대조
   const home = readWT('Procurement_Home.html');
@@ -372,7 +387,7 @@ console.log('\n[L] 링크 — 메일에서 결재 화면으로');
     const bad = [];
     allMails.forEach(m => hrefs(m.html).forEach(u => {
       const p = q(u);
-      const ok = u.indexOf(sb.CONFIG.WEBAPP_URL + '?') === 0 && ((p.action === 'view' && p.token && p.idx !== undefined) || (p.action === 'insp_view' && p.token) || p.menu);
+      const ok = u.indexOf(sb.CONFIG.WEBAPP_URL + '?') === 0 && ((p.action === 'view' && p.token && p.docNo) || (p.action === 'insp_view' && p.token) || p.menu);
       if (!ok) bad.push(u);
     }));
     return bad.length === 0 || bad;
