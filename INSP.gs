@@ -2628,13 +2628,15 @@ function _cleanupInspPhotos(row) {
 // ================================================================
 
 /**
- * 2026-12-16 PENDING_PDF 1건 마감 (판정 합격).
+ * 2026-12-16 PENDING_PDF 3건 마감 (판정 합격).
  *  로컬 렌더러로 렌더 → PO 폴더 업로드 완료 → moveStatus를 FINAL로 마감한다.
  */
 function _tmp_markInspPdfDone_20261216() {
   var jobs = [
     // [PO번호, docNo(교차검증), INSP token, 업로드된 PDF 파일 ID]
     ['TO-PO-26-367', 'TH-AP-26-063-01', 'cf36fbbf-696c-46b8-a272-fe182a8eb6a8', '1SfEEHMJpP3urvQQFgigi0hNhbbm-b2MQ'],
+    ['TO-PO-26-356', 'TP-AP-26-027-01', '443ac421-efac-4c78-9d46-46a0bb279138', '13OJt7wcDb93spmAP4b8c8xz0-FJ7R0yi'],
+    ['TO-PO-26-379', 'TL-AP-26-009-01', '97994127-60f7-49ee-9e4f-3b5001a2db19', '1vuvXHa03JqZbUkOgEfODPthiSemgplIf'],
   ];
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   var out = jobs.map(function (j) {
